@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+groq
+pypdf
+onnxruntime
+tokenizers
+numpy
+python-dotenv

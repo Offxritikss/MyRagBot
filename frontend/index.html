@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyRagBot</title>
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <button id="sidebarToggle" class="icon-button mobile-only" type="button" aria-label="Toggle documents panel"
+                aria-expanded="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                        <path d="M8 7h8"></path>
+                        <path d="M8 11h6"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1 class="title">MyRagBot</h1>
+                    <span class="subtitle">Document Intelligence Workspace</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <button id="clearButton" class="header-action-btn" type="button" title="Start a new conversation">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                </svg>
+                <span>New chat</span>
+            </button>
+        </div>
+    </header>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <div class="layout">
+        <aside id="sidebar" class="sidebar" aria-label="Knowledge Base Documents">
+            <div class="sidebar-header">
+                <div class="sidebar-title-row">
+                    <h2>Documents</h2>
+                    <span id="docCountBadge" class="count-badge">0</span>
+                </div>
+                <p class="sidebar-caption">Upload policies, reports, or notes to ground answers.</p>
+            </div>
+
+            <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden>
+            <div id="dropZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload a document">
+                <div class="upload-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                </div>
+                <div class="upload-copy">
+                    <span class="upload-primary">Click or drop file to upload</span>
+                    <span class="upload-meta">PDF, DOCX, TXT, MD · Max 20 MB</span>
+                </div>
+                <button id="uploadButton" class="upload-trigger" type="button">Browse</button>
+            </div>
+
+            <div id="statusLine" class="status-line" role="status" aria-live="polite"></div>
+
+            <div class="doc-search-wrap">
+                <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="docSearchInput" class="doc-search-input" type="search" placeholder="Filter documents..."
+                    aria-label="Filter documents">
+            </div>
+
+            <div class="doc-list-container">
+                <ul id="documentList" class="document-list"></ul>
+                <div id="emptyDocsState" class="empty-docs" hidden>
+                    <p>No documents indexed yet.</p>
+                    <span>Upload a file above to get started.</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div id="chat" class="chat" aria-live="polite">
+                <div id="chatThread" class="chat-thread"></div>
+            </div>
+
+            <div class="composer-shell">
+                <div class="composer">
+                    <textarea id="messageInput" rows="1" placeholder="Ask a question about your uploaded documents..."
+                        aria-label="Ask a question"></textarea>
+                    <div class="composer-footer">
+                        <span class="composer-hint">Press <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd>
+                            for new line</span>
+                        <button id="sendButton" class="send-button" type="button" aria-label="Send message">
+                            <span>Send</span>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js?v=3"></script>
+</body>
+
+</html>
