@@ -1,4 +1,3 @@
-import json
 import os
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -9,6 +8,8 @@ import onnxruntime as ort
 from pypdf import PdfReader
 from tokenizers import Tokenizer
 
+from rag.database import SQLiteChatStore, SQLiteVectorStore
+
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 150
 
@@ -17,7 +18,7 @@ DATA_DIR = os.getenv("DATA_DIR") or os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
 RUNTIME_DIR = DATA_DIR if DATA_DIR else BASE_DIR
 
 DOCS_FOLDER = os.path.join(RUNTIME_DIR, "docs")
-STORE_FILE = os.path.join(RUNTIME_DIR, "vector_store.json")
+DB_FILE = os.path.join(RUNTIME_DIR, "myragbot.db")
 MODEL_DIR = (
     os.path.join(DATA_DIR, "onnx_model")
     if DATA_DIR
@@ -104,108 +105,8 @@ def embed_texts(texts):
     return normalized.tolist()
 
 
-class LightweightVectorStore:
-    """Minimal JSON + NumPy vector store replacing ChromaDB for lightweight serverless deploys."""
-
-    def __init__(self, store_path):
-        self.store_path = store_path
-        self._records = []
-        self._loaded = False
-
-    def _ensure_loaded(self):
-        if self._loaded:
-            return
-        if os.path.exists(self.store_path):
-            try:
-                with open(self.store_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, list):
-                    self._records = data
-            except (OSError, json.JSONDecodeError):
-                self._records = []
-        self._loaded = True
-
-    def _save(self):
-        parent = os.path.dirname(self.store_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        tmp_path = self.store_path + ".tmp"
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(self._records, f)
-        os.replace(tmp_path, self.store_path)
-
-    def count(self):
-        self._ensure_loaded()
-        return len(self._records)
-
-    def add(self, ids, documents, embeddings, metadatas):
-        self._ensure_loaded()
-        for chunk_id, doc, emb, meta in zip(ids, documents, embeddings, metadatas):
-            self._records.append({
-                "id": chunk_id,
-                "document": doc,
-                "embedding": emb,
-                "metadata": meta,
-            })
-        self._save()
-
-    def delete(self, where=None):
-        self._ensure_loaded()
-        if not where:
-            return
-        source = where.get("source")
-        if source is None:
-            return
-        before = len(self._records)
-        self._records = [r for r in self._records if r["metadata"].get("source") != source]
-        if len(self._records) != before:
-            self._save()
-
-    def get(self, where=None, limit=None, include=None):
-        self._ensure_loaded()
-        records = self._records
-        if where and "source" in where:
-            target = where["source"]
-            records = [r for r in records if r["metadata"].get("source") == target]
-        if limit is not None:
-            records = records[:limit]
-
-        return {
-            "ids": [r["id"] for r in records],
-            "documents": [r["document"] for r in records],
-            "metadatas": [r["metadata"] for r in records],
-        }
-
-    def query(self, query_embeddings, n_results=5, where=None):
-        self._ensure_loaded()
-        records = self._records
-        if where and "source" in where:
-            target = where["source"]
-            records = [r for r in records if r["metadata"].get("source") == target]
-
-        if not records:
-            empty = [[] for _ in query_embeddings]
-            return {"documents": empty, "metadatas": empty, "distances": empty}
-
-        matrix = np.array([r["embedding"] for r in records], dtype=np.float32)
-        q_matrix = np.array(query_embeddings, dtype=np.float32)
-
-        # Squared L2 distance matches ChromaDB's default L2 distance space
-        diffs = matrix[None, :, :] - q_matrix[:, None, :]
-        dists = np.sum(diffs * diffs, axis=2)
-
-        k = min(n_results, len(records))
-        out_docs, out_metas, out_dists = [], [], []
-        for row_dists in dists:
-            top_indices = np.argsort(row_dists)[:k]
-            out_docs.append([records[i]["document"] for i in top_indices])
-            out_metas.append([records[i]["metadata"] for i in top_indices])
-            out_dists.append([float(row_dists[i]) for i in top_indices])
-
-        return {"documents": out_docs, "metadatas": out_metas, "distances": out_dists}
-
-
-collection = LightweightVectorStore(STORE_FILE)
+collection = SQLiteVectorStore(DB_FILE)
+chat_store = SQLiteChatStore(DB_FILE)
 
 
 def read_pdf(path):
@@ -315,13 +216,7 @@ def delete_document(filename):
 
 
 def list_documents():
-    result = collection.get(include=["metadatas"])
-    names = []
-    for metadata in result["metadatas"]:
-        if metadata["source"] not in names:
-            names.append(metadata["source"])
-    names.sort()
-    return names
+    return collection.list_sources()
 
 
 def index_all_documents():

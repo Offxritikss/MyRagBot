@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag.ingest import DOCS_FOLDER, add_document, delete_document, list_documents
+from rag.ingest import DOCS_FOLDER, add_document, chat_store, delete_document, list_documents
 from rag.retriever import search
 from rag.generator import ask_groq
 
@@ -13,7 +13,6 @@ ALLOWED_TYPES = [".pdf", ".docx", ".txt", ".md"]
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
 app = FastAPI()
-histories = {}
 
 
 class ChatRequest(BaseModel):
@@ -32,13 +31,11 @@ def health():
 
 @app.post("/api/chat")
 def chat(request: ChatRequest):
-    history = histories.get(request.session_id, [])
+    history = chat_store.get_history(request.session_id)
     chunks = search(request.question)
     uploaded_docs = list_documents()
     answer = ask_groq(request.question, chunks, history, uploaded_docs)
-    history.append({"role": "user", "content": request.question})
-    history.append({"role": "assistant", "content": answer})
-    histories[request.session_id] = history[-10:]
+    chat_store.add_exchange(request.session_id, request.question, answer)
     return {"answer": answer, "sources": chunks}
 
 
@@ -77,7 +74,7 @@ def remove_document(name: str):
 
 @app.post("/api/clear")
 def clear(request: ClearRequest):
-    histories[request.session_id] = []
+    chat_store.clear(request.session_id)
     return {"message": "Chat cleared."}
 
 

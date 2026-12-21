@@ -13,3 +13,8 @@ __pycache__/
 *.log
 .DS_Store
 vector_store.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
