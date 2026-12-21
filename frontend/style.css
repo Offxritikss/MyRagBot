@@ -55,7 +55,7 @@ body {
     display: flex;
     flex-direction: column;
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 16.5px;
     line-height: 1.55;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
@@ -119,14 +119,14 @@ textarea {
 
 .title {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 650;
     letter-spacing: -0.015em;
     color: #ffffff;
 }
 
 .subtitle {
-    font-size: 12px;
+    font-size: 13.5px;
     color: #a1a1aa;
     margin-top: 2px;
 }
@@ -140,7 +140,7 @@ textarea {
     color: #f4f4f5;
     border: 1px solid #2e2e36;
     border-radius: var(--radius-sm);
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -206,7 +206,7 @@ textarea {
 
 .sidebar-title-row h2 {
     margin: 0;
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -223,14 +223,14 @@ textarea {
     border-radius: 999px;
     background: #141417;
     border: 1px solid #27272a;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: #e4e4e7;
 }
 
 .sidebar-caption {
     margin: 5px 0 0;
-    font-size: 12.5px;
+    font-size: 14px;
     color: #a1a1aa;
 }
 
@@ -281,13 +281,13 @@ textarea {
 }
 
 .upload-primary {
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 600;
     color: #ffffff;
 }
 
 .upload-meta {
-    font-size: 11.5px;
+    font-size: 13px;
     color: #a1a1aa;
 }
 
@@ -298,7 +298,7 @@ textarea {
     border: 1px solid #323238;
     background: #16161a;
     color: #ffffff;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -313,7 +313,7 @@ textarea {
 /* Status Line */
 .status-line {
     margin-top: 10px;
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.4;
     border-radius: var(--radius-sm);
     padding: 0;
@@ -369,7 +369,7 @@ textarea {
     border-radius: var(--radius-sm);
     background: #0a0a0c;
     color: #f4f4f5;
-    font-size: 13px;
+    font-size: 14.5px;
     transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -473,7 +473,7 @@ textarea {
 }
 
 .doc-name {
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 500;
     color: #f4f4f5;
     white-space: nowrap;
@@ -488,7 +488,7 @@ textarea {
     color: #a1a1aa;
     border-radius: 5px;
     padding: 4px 7px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     display: inline-flex;
     align-items: center;
@@ -520,13 +520,13 @@ textarea {
 
 .empty-docs p {
     margin: 0 0 4px;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     color: #f4f4f5;
 }
 
 .empty-docs span {
-    font-size: 12px;
+    font-size: 13.5px;
 }
 
 /* Main Chat Area */
@@ -567,7 +567,7 @@ textarea {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -581,7 +581,7 @@ textarea {
 
 .welcome-card h3 {
     margin: 0 0 6px;
-    font-size: 19px;
+    font-size: 21px;
     font-weight: 650;
     letter-spacing: -0.015em;
     color: var(--text-primary);
@@ -590,7 +590,7 @@ textarea {
 .welcome-card p {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: 15.5px;
     max-width: 62ch;
 }
 
@@ -606,7 +606,7 @@ textarea {
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 500;
     color: var(--text-primary);
     cursor: pointer;
@@ -639,7 +639,7 @@ textarea {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: 13.5px;
     font-weight: 600;
     color: var(--text-muted);
     padding: 0 2px;
@@ -672,8 +672,8 @@ textarea {
 }
 
 .message-body {
-    font-size: 14.5px;
-    line-height: 1.65;
+    font-size: 16px;
+    line-height: 1.6;
 }
 
 .message-body p {
@@ -712,11 +712,11 @@ textarea {
 }
 
 .message-body h3 {
-    font-size: 15.5px;
+    font-size: 17.5px;
 }
 
 .message-body h4 {
-    font-size: 14.5px;
+    font-size: 16px;
 }
 
 .message-body h3:first-child,
@@ -757,7 +757,7 @@ textarea {
 .message-body table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 15px;
     text-align: left;
 }
 
@@ -784,7 +784,7 @@ textarea {
     align-items: center;
     gap: 10px;
     color: var(--text-muted);
-    font-size: 13.5px;
+    font-size: 15px;
 }
 
 .thinking-dots {
@@ -831,7 +831,7 @@ textarea {
 
 .sources summary {
     padding: 9px 12px;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-secondary);
     cursor: pointer;
@@ -848,7 +848,7 @@ textarea {
 
 .sources summary::after {
     content: "View excerpts";
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--accent);
 }
@@ -885,7 +885,7 @@ textarea {
 }
 
 .source-name {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
     word-break: break-word;
@@ -893,7 +893,7 @@ textarea {
 
 .source-page {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--accent-hover);
     background: var(--accent-soft);
@@ -903,7 +903,7 @@ textarea {
 }
 
 .source-text {
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-secondary);
     white-space: pre-wrap;
@@ -938,7 +938,7 @@ textarea#messageInput {
     background: transparent;
     resize: none;
     color: var(--text-primary);
-    font-size: 14.5px;
+    font-size: 16px;
     line-height: 1.5;
     max-height: 160px;
     overflow-y: auto;
@@ -963,13 +963,13 @@ textarea#messageInput::placeholder {
 }
 
 .composer-hint {
-    font-size: 12px;
+    font-size: 13.5px;
     color: var(--text-muted);
 }
 
 .composer-hint kbd {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     padding: 1px 5px;
     border-radius: 4px;
@@ -987,7 +987,7 @@ textarea#messageInput::placeholder {
     border: none;
     background: var(--bg-navy);
     color: #ffffff;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s ease, transform 0.1s ease;
