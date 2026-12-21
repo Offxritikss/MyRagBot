@@ -536,11 +536,17 @@ async function uploadSelectedFile(file) {
 
     try {
         const response = await fetch("/api/upload", { method: "POST", body: formData });
-        const data = await response.json();
+        const rawText = await response.text();
+        let data = {};
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch (parseError) {
+            data = {};
+        }
         if (response.ok) {
-            setStatus(data.message, "success");
+            setStatus(data.message || (file.name + " was added."), "success");
         } else {
-            setStatus(data.error || "Upload failed.", "error");
+            setStatus(data.error || rawText || ("Upload failed (HTTP " + response.status + ")."), "error");
         }
     } catch (error) {
         setStatus("Upload failed. Please check the server connection.", "error");

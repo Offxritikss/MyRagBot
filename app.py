@@ -1,5 +1,6 @@
 import os
 import shutil
+import traceback
 from fastapi import FastAPI, UploadFile, File
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -41,24 +42,29 @@ def chat(request: ChatRequest):
 
 @app.post("/api/upload")
 def upload(file: UploadFile = File(...)):
-    filename = os.path.basename(file.filename)
+    filename = os.path.basename(file.filename or "")
     extension = os.path.splitext(filename)[1].lower()
     if extension not in ALLOWED_TYPES:
         return JSONResponse(status_code=400, content={"error": "Only PDF, DOCX, TXT and MD files are allowed."})
-    delete_document(filename)
-    os.makedirs(DOCS_FOLDER, exist_ok=True)
     path = os.path.join(DOCS_FOLDER, filename)
-    saved = open(path, "wb")
-    shutil.copyfileobj(file.file, saved)
-    saved.close()
-    if os.path.getsize(path) > MAX_FILE_SIZE:
-        os.remove(path)
-        return JSONResponse(status_code=400, content={"error": "File is larger than 20 MB."})
-    count = add_document(filename)
-    if count == 0:
-        os.remove(path)
-        return JSONResponse(status_code=400, content={"error": "No readable text was found in this file."})
-    return {"message": filename + " was added (" + str(count) + " sections)."}
+    try:
+        delete_document(filename)
+        os.makedirs(DOCS_FOLDER, exist_ok=True)
+        with open(path, "wb") as saved:
+            shutil.copyfileobj(file.file, saved)
+        if os.path.getsize(path) > MAX_FILE_SIZE:
+            os.remove(path)
+            return JSONResponse(status_code=400, content={"error": "File is larger than 20 MB."})
+        count = add_document(filename)
+        if count == 0:
+            os.remove(path)
+            return JSONResponse(status_code=400, content={"error": "No readable text was found in this file."})
+        return {"message": filename + " was added (" + str(count) + " sections)."}
+    except Exception as exc:
+        traceback.print_exc()
+        if os.path.exists(path):
+            os.remove(path)
+        return JSONResponse(status_code=500, content={"error": "Upload failed: " + str(exc)})
 
 
 @app.get("/api/documents")

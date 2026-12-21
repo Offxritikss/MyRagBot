@@ -1,8 +1,9 @@
 import os
-import urllib.request
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+import httpx
 import numpy as np
 import onnxruntime as ort
 from pypdf import PdfReader
@@ -33,10 +34,41 @@ _tokenizer = None
 _input_names = None
 
 
+def _download_file(url, dest_path):
+    tmp_path = dest_path + ".tmp"
+    try:
+        with httpx.Client(follow_redirects=True, timeout=120.0) as client:
+            with client.stream("GET", url, headers={"User-Agent": "MyRagBot/1.0"}) as resp:
+                resp.raise_for_status()
+                with open(tmp_path, "wb") as out:
+                    for chunk in resp.iter_bytes(chunk_size=65536):
+                        if chunk:
+                            out.write(chunk)
+        os.replace(tmp_path, dest_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+
+
+def _get_writable_model_dir():
+    for candidate in (MODEL_DIR, os.path.join(tempfile.gettempdir(), "myragbot_onnx")):
+        try:
+            os.makedirs(candidate, exist_ok=True)
+            probe = os.path.join(candidate, ".write_test")
+            with open(probe, "wb") as f:
+                f.write(b"1")
+            os.remove(probe)
+            return candidate
+        except OSError:
+            continue
+    return MODEL_DIR
+
+
 def _ensure_onnx_files():
-    os.makedirs(MODEL_DIR, exist_ok=True)
-    model_path = os.path.join(MODEL_DIR, "model.onnx")
-    tokenizer_path = os.path.join(MODEL_DIR, "tokenizer.json")
+    target_dir = _get_writable_model_dir()
+    model_path = os.path.join(target_dir, "model.onnx")
+    tokenizer_path = os.path.join(target_dir, "tokenizer.json")
 
     # Reuse existing local Chroma cache if present so no download is needed locally
     chroma_cache_dir = os.path.expanduser("~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx")
@@ -46,14 +78,10 @@ def _ensure_onnx_files():
         tokenizer_path = os.path.join(chroma_cache_dir, "tokenizer.json")
 
     if not os.path.exists(model_path):
-        tmp_model = model_path + ".tmp"
-        urllib.request.urlretrieve(ONNX_MODEL_URL, tmp_model)
-        os.replace(tmp_model, model_path)
+        _download_file(ONNX_MODEL_URL, model_path)
 
     if not os.path.exists(tokenizer_path):
-        tmp_tok = tokenizer_path + ".tmp"
-        urllib.request.urlretrieve(TOKENIZER_URL, tmp_tok)
-        os.replace(tmp_tok, tokenizer_path)
+        _download_file(TOKENIZER_URL, tokenizer_path)
 
     return model_path, tokenizer_path
 
