@@ -8,7 +8,13 @@ from pydantic import BaseModel
 
 from rag.ingest import DOCS_FOLDER, add_document, chat_store, delete_document, list_documents
 from rag.retriever import search
-from rag.generator import ask_groq
+from rag.generator import (
+    answer_greeting_or_meta,
+    ask_clarification,
+    ask_groq,
+    rewrite_previous_answer,
+    route_message,
+)
 
 ALLOWED_TYPES = [".pdf", ".docx", ".txt", ".md"]
 MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -33,9 +39,33 @@ def health():
 @app.post("/api/chat")
 def chat(request: ChatRequest):
     history = chat_store.get_history(request.session_id)
-    chunks = search(request.question)
+    recent_history = history[-5:]
     uploaded_docs = list_documents()
-    answer = ask_groq(request.question, chunks, history, uploaded_docs)
+    decision = route_message(request.question, recent_history)
+    route = decision["route"]
+
+    if route == "greeting_or_meta":
+        chunks = []
+        answer = answer_greeting_or_meta(request.question, recent_history, uploaded_docs)
+    elif route == "style_instruction":
+        chunks = chat_store.get_last_sources(request.session_id)
+        answer = rewrite_previous_answer(request.question, recent_history, chunks)
+    elif route == "unclear":
+        chunks = []
+        answer = ask_clarification(request.question, recent_history)
+    elif route == "followup":
+        search_query = decision["query"] or request.question
+        chunks = search(search_query)
+        if chunks:
+            answer = ask_groq(search_query, chunks, recent_history, uploaded_docs)
+            chat_store.set_last_sources(request.session_id, chunks)
+        else:
+            answer = ask_clarification(request.question, recent_history)
+    else:
+        chunks = search(request.question)
+        answer = ask_groq(request.question, chunks, recent_history, uploaded_docs)
+        chat_store.set_last_sources(request.session_id, chunks)
+
     chat_store.add_exchange(request.session_id, request.question, answer)
     return {"answer": answer, "sources": chunks}
 

@@ -178,33 +178,39 @@ def _expand_query_with_groq(question):
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key or _is_conversational_or_meta(question):
         return []
-    try:
-        client = Groq(api_key=api_key)
-        response = client.chat.completions.create(
-            model=REWRITE_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Given a user search question, fix any spelling mistakes and generate up to 3 short, distinct "
-                        "search phrases (1 per line) using exact synonyms or standard domain terms for the same concept. "
-                        "Do NOT answer the question and do NOT include numbering or bullets. "
-                        "Example for 'explain data hiding':\n"
-                        "data hiding\n"
-                        "encapsulation\n"
-                        "private protected access control"
-                    ),
-                },
-                {"role": "user", "content": question},
-            ],
-            temperature=0,
-            max_tokens=300,
-        )
-        raw = (response.choices[0].message.content or "").strip()
-        lines = [line.strip(" -•*\t") for line in raw.splitlines() if line.strip()]
-        return lines[:3]
-    except Exception:
-        return []
+    client = Groq(api_key=api_key, timeout=20.0)
+    models_to_try = [REWRITE_MODEL] + [m for m in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b") if m != REWRITE_MODEL]
+    for model_name in models_to_try:
+        try:
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Given a user search question, fix any spelling mistakes and generate up to 3 short, distinct "
+                            "search phrases (1 per line) using exact synonyms or standard domain terms for the same concept. "
+                            "Do NOT answer the question and do NOT include numbering or bullets. "
+                            "Example for 'explain data hiding':\n"
+                            "data hiding\n"
+                            "encapsulation\n"
+                            "private protected access control"
+                        ),
+                    },
+                    {"role": "user", "content": question},
+                ],
+                temperature=0,
+                max_tokens=300,
+            )
+            raw = (response.choices[0].message.content or "").strip()
+            lines = [line.strip(" -•*\t") for line in raw.splitlines() if line.strip()]
+            return lines[:3]
+        except Exception as error:
+            err_str = str(error).lower()
+            if "429" in err_str or "rate_limit" in err_str or "404" in err_str or "not_found" in err_str:
+                continue
+            return []
+    return []
 
 
 def _run_vector_query(query_texts, matched_docs, query_content_tokens):

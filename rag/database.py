@@ -181,6 +181,18 @@ class SQLiteChatStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_messages (session_id, id)"
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS last_sources (
+                    session_id TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    page INTEGER NOT NULL,
+                    text TEXT NOT NULL,
+                    PRIMARY KEY (session_id, position)
+                )
+                """
+            )
             conn.commit()
         self._initialized = True
 
@@ -224,8 +236,44 @@ class SQLiteChatStore:
             )
             conn.commit()
 
+    def get_last_sources(self, session_id):
+        self._ensure_schema()
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT source, page, text
+                FROM last_sources
+                WHERE session_id = ?
+                ORDER BY position ASC
+                """,
+                (session_id,),
+            ).fetchall()
+        return [
+            {"source": row["source"], "page": row["page"], "text": row["text"]}
+            for row in rows
+        ]
+
+    def set_last_sources(self, session_id, sources):
+        self._ensure_schema()
+        with self._connect() as conn:
+            conn.execute("DELETE FROM last_sources WHERE session_id = ?", (session_id,))
+            if sources:
+                rows = [
+                    (session_id, idx, item["source"], int(item["page"]), item["text"])
+                    for idx, item in enumerate(sources)
+                ]
+                conn.executemany(
+                    """
+                    INSERT INTO last_sources (session_id, position, source, page, text)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    rows,
+                )
+            conn.commit()
+
     def clear(self, session_id):
         self._ensure_schema()
         with self._connect() as conn:
             conn.execute("DELETE FROM chat_messages WHERE session_id = ?", (session_id,))
+            conn.execute("DELETE FROM last_sources WHERE session_id = ?", (session_id,))
             conn.commit()
