@@ -31,6 +31,7 @@ let sessionId = "session" + Date.now() + Math.floor(Math.random() * 100000);
 let allDocuments = [];
 let transcript = [];
 let isSending = false;
+let isUploading = false;
 
 function formatTimestamp(date) {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -571,27 +572,17 @@ async function deleteDocument(documentName) {
     loadDocuments();
 }
 
-async function uploadSelectedFile(file) {
-    if (!file) {
-        return;
-    }
-
+async function uploadSingleFile(file) {
     const lowerName = file.name.toLowerCase();
     const hasAllowedExt = ALLOWED_EXTENSIONS.some(function (ext) {
         return lowerName.endsWith(ext);
     });
     if (!hasAllowedExt) {
-        setStatus("Only PDF, DOCX, TXT, and MD files are allowed.", "error");
-        fileInput.value = "";
-        return;
+        return { ok: false, message: file.name + ": unsupported format (PDF, DOCX, TXT, MD only)." };
     }
     if (file.size > MAX_FILE_SIZE) {
-        setStatus("File exceeds the 20 MB limit.", "error");
-        fileInput.value = "";
-        return;
+        return { ok: false, message: file.name + ": exceeds the 20 MB limit." };
     }
-
-    setStatus("Indexing " + file.name + "...", "loading");
 
     const formData = new FormData();
     formData.append("file", file);
@@ -606,16 +597,64 @@ async function uploadSelectedFile(file) {
             data = {};
         }
         if (response.ok) {
-            setStatus(data.message || (file.name + " was added."), "success");
-        } else {
-            setStatus(data.error || rawText || ("Upload failed (HTTP " + response.status + ")."), "error");
+            return { ok: true, message: data.message || (file.name + " was added.") };
         }
+        return { ok: false, message: data.error || rawText || (file.name + ": upload failed (HTTP " + response.status + ").") };
     } catch (error) {
-        setStatus("Upload failed. Please check the server connection.", "error");
+        return { ok: false, message: file.name + ": server connection error." };
+    }
+}
+
+async function uploadSelectedFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0 || isUploading) {
+        return;
+    }
+
+    isUploading = true;
+    uploadButton.disabled = true;
+
+    let addedCount = 0;
+    let lastSuccessMsg = "";
+    const errors = [];
+
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const progressLabel = files.length > 1
+            ? "Indexing (" + (i + 1) + "/" + files.length + "): " + file.name + "..."
+            : "Indexing " + file.name + "...";
+        setStatus(progressLabel, "loading");
+
+        const result = await uploadSingleFile(file);
+        if (result.ok) {
+            addedCount++;
+            lastSuccessMsg = result.message;
+        } else {
+            errors.push(result.message);
+        }
     }
 
     fileInput.value = "";
-    loadDocuments();
+    isUploading = false;
+    uploadButton.disabled = false;
+    await loadDocuments();
+
+    if (files.length === 1) {
+        if (addedCount === 1) {
+            setStatus(lastSuccessMsg, "success");
+        } else {
+            setStatus(errors[0] || "Upload failed.", "error");
+        }
+        return;
+    }
+
+    if (errors.length === 0) {
+        setStatus("Added " + addedCount + " documents to the knowledge base.", "success");
+    } else if (addedCount > 0) {
+        setStatus("Added " + addedCount + " of " + files.length + " documents. Failed: " + errors[0], "error");
+    } else {
+        setStatus("Upload failed: " + errors[0], "error");
+    }
 }
 
 async function sendMessage() {
@@ -753,12 +792,12 @@ dropZone.addEventListener("drop", function (event) {
     event.preventDefault();
     dropZone.classList.remove("is-dragover");
     if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
-        uploadSelectedFile(event.dataTransfer.files[0]);
+        uploadSelectedFiles(event.dataTransfer.files);
     }
 });
 
 fileInput.addEventListener("change", function () {
-    uploadSelectedFile(fileInput.files[0]);
+    uploadSelectedFiles(fileInput.files);
 });
 
 docSearchInput.addEventListener("input", renderDocumentList);

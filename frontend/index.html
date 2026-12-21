@@ -73,8 +73,8 @@
                 <p class="sidebar-caption">Upload policies, reports, or notes to ground answers.</p>
             </div>
 
-            <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden>
-            <div id="dropZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload a document">
+            <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" multiple hidden>
+            <div id="dropZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload documents">
                 <div class="upload-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -84,8 +84,8 @@
                     </svg>
                 </div>
                 <div class="upload-copy">
-                    <span class="upload-primary">Click or drop file to upload</span>
-                    <span class="upload-meta">PDF, DOCX, TXT, MD · Max 20 MB</span>
+                    <span class="upload-primary">Click or drop files to upload</span>
+                    <span class="upload-meta">PDF, DOCX, TXT, MD · Multiple · Max 20 MB each</span>
                 </div>
                 <button id="uploadButton" class="upload-trigger" type="button">Browse</button>
             </div>
@@ -145,7 +145,7 @@
         </main>
     </div>
 
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=6"></script>
 </body>
 
 </html>
