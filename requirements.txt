@@ -4,6 +4,6 @@ python-multipart
 groq
 pypdf
 onnxruntime
-tokenizers
+tokenizers>=0.20,<1.0
 numpy
 python-dotenv

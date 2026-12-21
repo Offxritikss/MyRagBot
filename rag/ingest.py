@@ -107,7 +107,10 @@ def embed_texts(texts):
     if not texts:
         return []
     session, tokenizer = get_model()
-    encoded = tokenizer.encode_batch(texts)
+    if hasattr(tokenizer, "encode_batch"):
+        encoded = tokenizer.encode_batch(texts)
+    else:
+        encoded = [tokenizer.encode(text) for text in texts]
 
     input_ids = np.array([e.ids for e in encoded], dtype=np.int64)
     attention_mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
