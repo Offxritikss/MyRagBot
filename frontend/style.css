@@ -35,7 +35,7 @@
     --radius-md: 10px;
     --radius-lg: 14px;
 
-    --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-sans: Calibri, "Segoe UI", Arial, sans-serif;
     --font-mono: "Cascadia Code", "Fira Code", Consolas, Monaco, monospace;
 }
 
@@ -55,7 +55,7 @@ body {
     display: flex;
     flex-direction: column;
     font-family: var(--font-sans);
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.55;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
