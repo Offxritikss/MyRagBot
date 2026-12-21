@@ -3,6 +3,10 @@ const chatThread = document.getElementById("chatThread");
 const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const clearButton = document.getElementById("clearButton");
+const exportButton = document.getElementById("exportButton");
+const scrollBottomBtn = document.getElementById("scrollBottomBtn");
+const headerDocStatus = document.getElementById("headerDocStatus");
+const headerDocStatusText = document.getElementById("headerDocStatusText");
 const uploadButton = document.getElementById("uploadButton");
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
@@ -25,10 +29,25 @@ const SUGGESTED_PROMPTS = [
 
 let sessionId = "session" + Date.now() + Math.floor(Math.random() * 100000);
 let allDocuments = [];
+let transcript = [];
 let isSending = false;
+
+function formatTimestamp(date) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
 
 function scrollToBottom() {
     chat.scrollTop = chat.scrollHeight;
+    updateScrollButtonVisibility();
+}
+
+function updateScrollButtonVisibility() {
+    const distanceFromBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    scrollBottomBtn.hidden = distanceFromBottom < 120;
+}
+
+function updateExportState() {
+    exportButton.disabled = transcript.length === 0;
 }
 
 function setStatus(message, type = "") {
@@ -248,14 +267,28 @@ function renderFormattedText(container, text) {
     }
 }
 
+function createMessageMeta(who, timeStr) {
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+
+    const author = document.createElement("span");
+    author.textContent = who === "user" ? "You" : "RagAssistant";
+    meta.appendChild(author);
+
+    const time = document.createElement("span");
+    time.className = "message-time";
+    time.textContent = timeStr;
+    meta.appendChild(time);
+
+    return meta;
+}
+
 function addMessage(text, who) {
     const row = document.createElement("div");
     row.className = "message-row " + who;
 
-    const meta = document.createElement("div");
-    meta.className = "message-meta";
-    meta.textContent = who === "user" ? "You" : "MyRagBot";
-    row.appendChild(meta);
+    const timeStr = formatTimestamp(new Date());
+    row.appendChild(createMessageMeta(who, timeStr));
 
     const bubble = document.createElement("div");
     bubble.className = "message " + who;
@@ -272,17 +305,13 @@ function addMessage(text, who) {
     row.appendChild(bubble);
     chatThread.appendChild(row);
     scrollToBottom();
-    return bubble;
+    return { bubble: bubble, time: timeStr };
 }
 
 function addThinkingMessage() {
     const row = document.createElement("div");
     row.className = "message-row assistant";
-
-    const meta = document.createElement("div");
-    meta.className = "message-meta";
-    meta.textContent = "MyRagBot";
-    row.appendChild(meta);
+    row.appendChild(createMessageMeta("assistant", formatTimestamp(new Date())));
 
     const bubble = document.createElement("div");
     bubble.className = "message assistant";
@@ -357,6 +386,8 @@ function addSources(message, sources) {
 
 function showWelcome() {
     chatThread.innerHTML = "";
+    transcript = [];
+    updateExportState();
 
     const card = document.createElement("section");
     card.className = "welcome-card";
@@ -372,7 +403,7 @@ function showWelcome() {
 
     const desc = document.createElement("p");
     desc.textContent =
-        "Upload internal policies, SOPs, meeting notes, or reports in the Knowledge Base panel, then ask questions to receive concise answers with page-level citations.";
+        "Upload internal policies, SOPs, meeting notes, or reports in the Documents panel, then ask questions to receive concise answers with page-level citations.";
     card.appendChild(desc);
 
     const chips = document.createElement("div");
@@ -382,7 +413,17 @@ function showWelcome() {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "prompt-chip";
-        chip.textContent = promptText;
+
+        const label = document.createElement("span");
+        label.textContent = promptText;
+        chip.appendChild(label);
+
+        const arrow = document.createElement("span");
+        arrow.className = "prompt-chip-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "→";
+        chip.appendChild(arrow);
+
         chip.addEventListener("click", function () {
             messageInput.value = promptText;
             autoResizeInput();
@@ -394,6 +435,7 @@ function showWelcome() {
 
     card.appendChild(chips);
     chatThread.appendChild(card);
+    updateScrollButtonVisibility();
 }
 
 function getFileExtension(filename) {
@@ -404,6 +446,16 @@ function getFileExtension(filename) {
     return filename.slice(dotIndex + 1).toLowerCase();
 }
 
+function updateHeaderDocStatus() {
+    const count = allDocuments.length;
+    headerDocStatusText.textContent = count === 1 ? "1 doc ready" : count + " docs ready";
+    if (count > 0) {
+        headerDocStatus.classList.add("has-docs");
+    } else {
+        headerDocStatus.classList.remove("has-docs");
+    }
+}
+
 function renderDocumentList() {
     const query = docSearchInput.value.trim().toLowerCase();
     const filtered = allDocuments.filter(function (name) {
@@ -411,6 +463,7 @@ function renderDocumentList() {
     });
 
     docCountBadge.textContent = String(allDocuments.length);
+    updateHeaderDocStatus();
     documentList.innerHTML = "";
 
     if (allDocuments.length === 0) {
@@ -451,6 +504,15 @@ function addDocumentToList(documentName) {
 
     const info = document.createElement("div");
     info.className = "doc-info";
+    info.title = "Click to ask about " + documentName;
+    info.addEventListener("click", function () {
+        messageInput.value = "Summarize " + documentName;
+        autoResizeInput();
+        messageInput.focus();
+        if (sidebar.classList.contains("is-open")) {
+            openMobileSidebar(false);
+        }
+    });
 
     const ext = getFileExtension(documentName);
     const extBadge = document.createElement("span");
@@ -461,7 +523,6 @@ function addDocumentToList(documentName) {
     const label = document.createElement("span");
     label.className = "doc-name";
     label.textContent = documentName;
-    label.title = documentName;
     info.appendChild(label);
 
     item.appendChild(info);
@@ -473,7 +534,8 @@ function addDocumentToList(documentName) {
     deleteButton.title = "Remove " + documentName;
 
     let confirmTimer = null;
-    deleteButton.addEventListener("click", function () {
+    deleteButton.addEventListener("click", function (event) {
+        event.stopPropagation();
         if (!deleteButton.classList.contains("is-confirming")) {
             deleteButton.classList.add("is-confirming");
             deleteButton.textContent = "Confirm";
@@ -571,7 +633,10 @@ async function sendMessage() {
         welcomeCard.remove();
     }
 
-    addMessage(question, "user");
+    const userMsg = addMessage(question, "user");
+    transcript.push({ role: "You", time: userMsg.time, text: question, sources: [] });
+    updateExportState();
+
     messageInput.value = "";
     autoResizeInput();
 
@@ -588,6 +653,13 @@ async function sendMessage() {
         const data = await response.json();
         if (response.ok) {
             populateAssistantReply(replyBubble, data.answer, data.sources || []);
+            transcript.push({
+                role: "RagAssistant",
+                time: formatTimestamp(new Date()),
+                text: data.answer,
+                sources: data.sources || []
+            });
+            updateExportState();
         } else {
             populateAssistantReply(replyBubble, "The server could not process this question.", []);
         }
@@ -599,6 +671,38 @@ async function sendMessage() {
     sendButton.disabled = false;
     scrollToBottom();
     messageInput.focus();
+}
+
+function exportTranscript() {
+    if (transcript.length === 0) {
+        return;
+    }
+    const lines = [
+        "RagAssistant Conversation Transcript",
+        "Exported: " + new Date().toLocaleString(),
+        "=".repeat(48),
+        ""
+    ];
+    for (const entry of transcript) {
+        lines.push("[" + entry.time + "] " + entry.role + ":");
+        lines.push(entry.text);
+        if (entry.sources && entry.sources.length > 0) {
+            const refs = entry.sources.map(function (s) {
+                return s.source + " (p." + s.page + ")";
+            });
+            lines.push("Sources: " + refs.join(", "));
+        }
+        lines.push("");
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "RagAssistant-chat.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
 }
 
 async function clearChat() {
@@ -616,6 +720,9 @@ async function clearChat() {
 
 sendButton.addEventListener("click", sendMessage);
 clearButton.addEventListener("click", clearChat);
+exportButton.addEventListener("click", exportTranscript);
+scrollBottomBtn.addEventListener("click", scrollToBottom);
+chat.addEventListener("scroll", updateScrollButtonVisibility);
 
 uploadButton.addEventListener("click", function (event) {
     event.stopPropagation();
@@ -675,6 +782,10 @@ sidebarBackdrop.addEventListener("click", function () {
 document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
         openMobileSidebar(false);
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        messageInput.focus();
     }
 });
 

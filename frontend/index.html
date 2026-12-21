@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyRagBot</title>
-    <link rel="stylesheet" href="style.css?v=10">
+    <title>RagAssistant</title>
+    <link rel="stylesheet" href="style.css?v=11">
 </head>
 
 <body>
@@ -30,13 +30,26 @@
                     </svg>
                 </div>
                 <div class="brand-text">
-                    <h1 class="title">MyRagBot</h1>
+                    <h1 class="title">RagAssistant</h1>
                     <span class="subtitle">Document Intelligence Workspace</span>
                 </div>
             </div>
         </div>
 
         <div class="header-right">
+            <div id="headerDocStatus" class="header-status-pill" title="Indexed documents in knowledge base">
+                <span class="header-status-dot" aria-hidden="true"></span>
+                <span id="headerDocStatusText">0 docs ready</span>
+            </div>
+            <button id="exportButton" class="header-action-btn" type="button" title="Export conversation as text file" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export</span>
+            </button>
             <button id="clearButton" class="header-action-btn" type="button" title="Start a new conversation">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -103,13 +116,21 @@
                 <div id="chatThread" class="chat-thread"></div>
             </div>
 
+            <button id="scrollBottomBtn" class="scroll-bottom-btn" type="button" aria-label="Jump to latest message" hidden>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
+                </svg>
+                <span>Latest</span>
+            </button>
+
             <div class="composer-shell">
                 <div class="composer">
                     <textarea id="messageInput" rows="1" placeholder="Ask a question about your uploaded documents..."
                         aria-label="Ask a question"></textarea>
                     <div class="composer-footer">
-                        <span class="composer-hint">Press <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd>
-                            for new line</span>
+                        <span class="composer-hint"><kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>Ctrl</kbd>+<kbd>K</kbd> focus</span>
                         <button id="sendButton" class="send-button" type="button" aria-label="Send message">
                             <span>Send</span>
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -124,7 +145,7 @@
         </main>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
 </body>
 
 </html>
